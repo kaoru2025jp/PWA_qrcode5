@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PWA</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      max-width: 500px;
+      margin: auto;
+      padding: 16px;
+      background: #f5f5f5;
+    }
+    h2 {
+      text-align: center;
+    }
+    .input-box {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    input {
+      padding: 12px;
+      font-size: 16px;
+    }
+    .btn-group {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    button {
+      flex: 1;
+      padding: 14px;
+      font-size: 16px;
+      background: #333;
+      color: white;
+      border: none;
+    }
+    button.list-btn {
+      background: #555;
+    }
+    .result {
+      margin-top: 20px;
+      padding: 12px;
+      background: white;
+      border: 1px solid #ccc;
+    }
+    /* 👇 縦型Excel風 */
+    .history-table {
+      width: 100%;
+      margin-bottom: 15px;
+      border-collapse: collapse;
+      background: white;
+    }
+    .history-table td {
+      border: 1px solid #999;
+      padding: 8px;
+    }
+    .label {
+      background: #eee;
+      width: 40%;
+    }
+    .value {
+      text-align: right;
+    }
+    .history-title {
+      background: #333;
+      color: white;
+      padding: 6px 8px;
+      font-size: 14px;
+      margin-top: 15px;
+    }
+    #history {
+      display: none;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+  <h2>計算</h2>
+  <div class="input-box">
+    <input id="B" type="number" placeholder="B">
+    <input id="S" type="number" placeholder="S">
+    <input id="T1" type="number" placeholder="T1">
+    <input id="T2" type="number" placeholder="T2">
+  </div>
+  
+  <div class="btn-group">
+    <button onclick="calc()">計算書</button>
+    <button class="list-btn" onclick="toggleList()">一覧表</button>
+  </div>
+
+  <div class="result">
+    <div>O1: <span id="O1">-</span></div>
+    <div>O2: <span id="O2">-</span></div>
+    <hr>
+    <div>result: <span id="result">-</span></div>
+  </div>
+
+  <!-- 履歴 縦型 -->
+  <div id="history"></div>
+
+  <script>
+    const GAS_URL = "https://script.google.com/macros/s/AKfycby3p9KLSlESfF-2BmPv7B4n995E2Gu4pNjhpitk-Y3Zfen6jvIAdbe63NTmajSxBbgz/exec";
+    let historyData = [];
+
+    async function calc() {
+      const B = Number(document.getElementById("B").value);
+      const S = Number(document.getElementById("S").value);
+      const T1 = Number(document.getElementById("T1").value);
+      const T2 = Number(document.getElementById("T2").value);
+
+      if (!B || !S || !T1 || !T2) {
+        alert("全て入力してください");
+        return;
+      }
+
+      const res = await fetch(GAS_URL, {
+        method: "POST",
+        body: JSON.stringify({ B, S, T1, T2 })
+      });
+      const data = await res.json();
+      const O1 = Number(data.O1);
+      const O2 = Number(data.O2);
+      const result = S - B + O1 + O2;
+
+      document.getElementById("O1").textContent = O1;
+      document.getElementById("O2").textContent = O2;
+      document.getElementById("result").textContent = result;
+
+      // 履歴データに追加
+      historyData.unshift({ B, S, T1, T2, O1, O2, result });
+      updateHistoryTable();
+    }
+
+    function updateHistoryTable() {
+      const historyDiv = document.getElementById("history");
+      historyDiv.innerHTML = "";
+      
+      historyData.forEach((item, index) => {
+        const num = historyData.length - index;
+        const block = `
+          <div class="history-title">計算 #${num}</div>
+          <table class="history-table">
+            <tr><td class="label">S</td><td class="value">${item.S}</td></tr>
+            <tr><td class="label">B</td><td class="value">${item.B}</td></tr>
+            <tr><td class="label">O1</td><td class="value">${item.O1}</td></tr>
+            <tr><td class="label">O2</td><td class="value">${item.O2}</td></tr>
+            <tr><td class="label"><strong>result</strong></td><td class="value"><strong>${item.result}</strong></td></tr>
+          </table>
+        `;
+        historyDiv.insertAdjacentHTML("beforeend", block);
+      });
+    }
+
+    function toggleList() {
+      const historyDiv = document.getElementById("history");
+      if (historyDiv.style.display === "none" || historyDiv.style.display === "") {
+        historyDiv.style.display = "block";
+      } else {
+        historyDiv.style.display = "none";
+      }
+    }
+  </script>
+</body>
+</html>
+
